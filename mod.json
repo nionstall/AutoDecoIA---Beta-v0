@@ -1,0 +1,38 @@
+{
+	"geode": "6.0.0",
+	"gd": {
+		"win": "2.2091"
+	},
+	"version": "v1.0.0",
+	"id": "tuusuario.autodeco-ia",
+	"name": "AutoDeco IA",
+	"developer": "TuUsuario",
+	"description": "Boton flotante en el editor: selecciona una estructura, escribe como quieres decorarla y una IA coloca los objetos.",
+	"settings": {
+		"api-key": {
+			"type": "string",
+			"name": "API key de Anthropic",
+			"description": "Tu clave de la API de Anthropic (console.anthropic.com). Se guarda solo en tu equipo.",
+			"default": ""
+		},
+		"model": {
+			"type": "string",
+			"name": "Modelo",
+			"description": "Modelo de Claude a usar.",
+			"default": "claude-sonnet-5-5"
+		},
+		"max-objects": {
+			"type": "int",
+			"name": "Maximo de objetos nuevos",
+			"default": 250,
+			"min": 10,
+			"max": 1000
+		},
+		"palette": {
+			"type": "string",
+			"name": "Paleta de IDs permitidos",
+			"description": "IDs de objetos que la IA puede usar, separados por comas. Tambien puede usar los IDs de tu seleccion. Los bloques son solidos: agrega IDs de objetos de decoracion para no estorbar el camino.",
+			"default": "1,2,3,4,5,6,7,40"
+		}
+	}
+}
