@@ -132,58 +132,59 @@ protected:
 			objs.dump(0), minX, maxX, minY, maxY, ids, m_maxObjects, prompt
 		);
 
-		auto body = matjson::makeObject({
-			{"model", Mod::get()->getSettingValue<std::string>("model")},
-			{"max_tokens", 8000},
-			{"system", SYSTEM_PROMPT},
-			{"messages", std::vector<matjson::Value>{
-				matjson::makeObject({{"role", "user"}, {"content", content}})
-			}}
-		});
+		auto fullPrompt = fmt::format("{}\n\n{}", SYSTEM_PROMPT, content);
 
-		auto req = web::WebRequest();
-		req.header("x-api-key", key);
-		req.header("anthropic-version", "2023-06-01");
-		req.header("Content-Type", "application/json");
-		req.bodyJSON(body);
-		req.timeout(asp::Duration::fromSecs(90));
+ auto body = matjson::makeObject({
+ {"contents", std::vector<matjson::Value>{
+ matjson::makeObject({
+ {"parts", std::vector<matjson::Value>{
+ matjson::makeObject({{"text", fullPrompt}})
+ }}
+ })
+ }}
+ });
 
-		m_busy = true;
-		setStatus("Pensando la decoracion...");
+ std::string url = std::string("https") + "://generativelanguage.googleapis." + "com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key;
 
-		// El TaskHolder es miembro del popup: si cierras el popup, la peticion se cancela
-		// y el callback nunca se ejecuta (por eso capturar `this` es seguro).
-		m_task.spawn(
-			req.post("https://api.anthropic.com/v1/messages"),
-			[this](web::WebResponse res) {
-				this->onResponse(std::move(res));
-			}
-		);
-	}
+ auto req = web::WebRequest();
+ req.header("Content-Type", "application/json");
+ req.bodyJSON(body);
+ req.timeout(asp::Duration::fromSecs(90));
 
-	void onResponse(web::WebResponse res) {
-		m_busy = false;
+ m_busy = true;
+ setStatus("Pensando la decoracion...");
 
-		if (!res.ok()) {
-			auto err = res.string().unwrapOr("");
-			if (err.size() > 120) err = err.substr(0, 120);
-			return setStatus(fmt::format("Error {}: {}", res.code(), err));
-		}
+ m_task.spawn(
+ req.post(url),
+ [this](web::WebResponse res) {
+ this->onResponse(std::move(res));
+ }
+ );
+ }
 
-		auto jsonRes = res.json();
-		if (!jsonRes) return setStatus("Respuesta invalida del servidor.");
-		auto root = jsonRes.unwrap();
+ void onResponse(web::WebResponse res) {
+ m_busy = false;
 
-		std::string text;
-		auto contentRes = root["content"].asArray();
-		if (contentRes) {
-			auto blocks = contentRes.unwrap();
-			for (auto& block : blocks) {
-				if (block["type"].asString().unwrapOr("") == "text") {
-					text += block["text"].asString().unwrapOr("");
-				}
-			}
-		}
+ if (!res.ok()) {
+ auto err = res.string().unwrapOr("");
+ if (err.size() > 120) err = err.substr(0, 120);
+ return setStatus(fmt::format("Error {}: {}", res.code(), err));
+ }
+
+ auto jsonRes = res.json();
+ if (!jsonRes) return setStatus("Respuesta invalida del servidor.");
+ auto root = jsonRes.unwrap();
+
+ std::string text;
+ auto candidates = root["candidates"].asArray();
+ if (candidates && !candidates.unwrap().empty()) {
+ auto parts = candidates.unwrap()[0]["content"]["parts"].asArray();
+ if (parts) {
+ for (auto& part : parts.unwrap()) {
+ text += part["text"].asString().unwrapOr("");
+ }
+ }
+ }
 		if (text.empty()) return setStatus("La IA no devolvio texto. Intenta de nuevo.");
 
 		applyDeco(text);
