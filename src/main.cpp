@@ -146,7 +146,7 @@ protected:
 		req.header("anthropic-version", "2023-06-01");
 		req.header("Content-Type", "application/json");
 		req.bodyJSON(body);
-		req.timeout(std::chrono::seconds(90));
+		req.timeout(asp::Duration::fromSecs(90));
 
 		m_busy = true;
 		setStatus("Pensando la decoracion...");
