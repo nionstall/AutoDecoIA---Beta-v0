@@ -144,7 +144,7 @@ protected:
  }}
  });
 
- std::string url = std::string("https") + "://generativelanguage.googleapis." + "com/v1beta/models/gemini-2.5-flash:generateContent?key=" + key;
+ std::string url = std::string("https") + "://generativelanguage.googleapis." + "com/v1beta/models/gemini-3.8-flash:generateContent?key=" + key;
 
  auto req = web::WebRequest();
  req.header("Content-Type", "application/json");
